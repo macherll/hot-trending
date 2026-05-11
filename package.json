@@ -1,0 +1,11 @@
+﻿{
+  "name": "hot-trending",
+  "version": "1.0.0",
+  "description": "Multi-platform trending aggregator",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:win": "cscript //B start-silent.vbs",
+    "stop:win": "stop.cmd"
+  }
+}

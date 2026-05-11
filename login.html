@@ -1,0 +1,270 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>登录获取 Cookie</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0f0f0f;color:#e0e0e0;min-height:100vh;padding:20px}
+.container{max-width:900px;margin:0 auto}
+h1{text-align:center;margin-bottom:8px;font-size:28px}
+.sub{text-align:center;color:#888;margin-bottom:24px;font-size:14px}
+.sub a{color:#6c5ce7;text-decoration:none}
+.tip{background:#16213e;border:1px solid #1a3a5c;border-radius:8px;padding:14px;font-size:13px;line-height:1.8;margin-bottom:24px}
+.tip b{color:#6c5ce7}
+.tip ol{margin-left:18px;margin-top:6px}
+.section-title{font-size:16px;font-weight:600;margin:20px 0 12px;color:#6c5ce7}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:#1a1a2e;border:1px solid #333;border-radius:12px;padding:18px;transition:border-color .2s}
+.card.ok{border-color:#27ae60}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.card-name{font-size:16px;font-weight:600}
+.card-st{font-size:12px;padding:3px 8px;border-radius:12px}
+.st-no{background:#e74c3c22;color:#e74c3c}
+.st-ok{background:#27ae6022;color:#27ae60}
+.card-link{display:block;color:#6c5ce7;font-size:12px;text-decoration:none;margin-bottom:10px;word-break:break-all}
+.card-link:hover{text-decoration:underline}
+.card-hint{font-size:12px;color:#888;margin-bottom:10px;line-height:1.5}
+textarea{width:100%;background:#0d1117;border:1px solid #444;border-radius:8px;color:#e0e0e0;padding:10px;font-size:12px;font-family:monospace;resize:vertical;min-height:50px}
+textarea:focus{outline:none;border-color:#6c5ce7}
+.card-btns{display:flex;gap:8px;margin-top:10px}
+.btn-sm{padding:6px 14px;border:none;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;transition:all .2s}
+.btn-save{background:#6c5ce7;color:#fff}
+.btn-save:hover{background:#5a4bd6}
+.btn-clear{background:#333;color:#ccc}
+.btn-clear:hover{background:#444}
+.btn-qr{background:#00b894;color:#fff}
+.btn-qr:hover{background:#00a381}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#27ae60;color:#fff;padding:10px 24px;border-radius:8px;font-size:14px;display:none;z-index:999}
+.toast.show{display:block;animation:fadeIn .3s}
+.toast.err{background:#e74c3c}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.batch-bar{display:flex;gap:10px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.btn-batch{padding:10px 24px;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600;transition:all .2s}
+.btn-batch-reload{background:#333;color:#e0e0e0}
+.btn-batch-reload:hover{background:#444}
+.btn-batch-clear{background:#e74c3c;color:#fff}
+.btn-batch-clear:hover{background:#c0392b}
+.qr-wrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;justify-content:center;align-items:center}
+.qr-wrap.show{display:flex}
+.qr-box{background:#1a1a2e;border-radius:14px;padding:28px;text-align:center;max-width:340px;width:90%;border:1px solid #333}
+.qr-box h3{margin-bottom:16px;font-size:18px}
+.qr-box img{border-radius:10px;margin-bottom:12px;background:#fff;padding:8px}
+.qr-box .status{font-size:13px;color:#888;margin-bottom:12px;min-height:20px}
+.qr-box .status.ok{color:#27ae60}
+.qr-box .status.err{color:#e74c3c}
+.qr-box .close-btn{padding:8px 20px;border:none;border-radius:8px;background:#333;color:#ccc;font-size:13px;cursor:pointer}
+.qr-box .close-btn:hover{background:#444}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🔐 登录获取 Cookie</h1>
+<p class="sub"><a href="/">← 返回热榜</a> · <a href="/cookies">📋 Cookie 管理</a></p>
+
+<div class="tip">
+<b>使用方法</b><br>
+<ol>
+<li>所有平台都支持<b>扫码登录</b> — 点击「扫码登录」按钮，用对应 App 扫码即可自动获取 Cookie</li>
+<li>其他平台：点击链接在新标签页中 <b>登录</b> 对应平台</li>
+<li>登录成功后，按 <b>F12</b> 打开开发者工具</li>
+<li>切换到 <b>Network（网络）</b> 标签，刷新页面</li>
+<li>点击任意一个请求，找到请求头中的 <b>Cookie</b> 字段</li>
+<li>复制整个 Cookie 值，粘贴到对应平台输入框中，点击<b>保存</b></li>
+</ol>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="batch-bar">
+<button class="btn-batch btn-batch-reload" onclick="loadAll()">🔄 重新加载</button>
+<button class="btn-batch btn-batch-clear" onclick="clearAll()">🗑 清空全部</button>
+</div>
+</div>
+
+<div class="qr-wrap" id="qrWrap">
+<div class="qr-box">
+<h3 id="qrTitle">B站扫码登录</h3>
+<img id="qrImg" src="" width="180" height="180" alt="QR Code">
+<div class="status" id="qrStatus">请打开 B站 App 扫描二维码</div>
+<button class="close-btn" onclick="closeQR()">关闭</button>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var PLATFORMS=[
+{key:"bilibili",name:"B站",url:"https://www.bilibili.com",icon:"??",hint:"支持扫码登录，也可手动粘贴",hasQR:true},
+{key:"weibo",name:"微博",url:"https://weibo.com",icon:"??",hint:"扫码登录或手动粘贴 Cookie",hasQR:true},
+{key:"zhihu",name:"知乎",url:"https://www.zhihu.com",icon:"??",hint:"扫码登录或手动粘贴 Cookie",hasQR:true},
+{key:"baidu",name:"百度",url:"https://www.baidu.com",icon:"??",hint:"受平台限制，需手动捕获 Cookie",hasQR:true},
+{key:"douyin",name:"抖音",url:"https://www.douyin.com",icon:"??",hint:"受平台限制，需手动捕获 Cookie",hasQR:true},
+{key:"toutiao",name:"今日头条",url:"https://www.toutiao.com",icon:"??",hint:"受平台限制，需手动捕获 Cookie",hasQR:true},
+{key:"tieba",name:"百度贴吧",url:"https://tieba.baidu.com",icon:"??",hint:"受平台限制，需手动捕获 Cookie",hasQR:true}
+];
+
+function toast(msg,err){var t=document.getElementById("toast");t.textContent=msg;t.className="toast show"+(err?" err":"");setTimeout(function(){t.className="toast"},2500)}
+
+function buildGrid(data){
+var g=document.getElementById("grid");var h="";
+PLATFORMS.forEach(function(p){
+var hasCk=data[p.key]&&data[p.key].cookie;
+var cardCls="card"+(hasCk?" ok":"");
+var stCls="card-st "+(hasCk?"st-ok":"st-no");
+var stText=hasCk?"? 已捕获":"? 未捕获";
+h+="<div class='"+cardCls+"' id='card_"+p.key+"'>";
+h+="<div class='card-top'><span class='card-name'>"+p.icon+" "+p.name+"</span>";
+h+="<span class='"+stCls+"' id='st_"+p.key+"'>"+stText+"</span></div>";
+if(p.hasQR){
+  h+="<button class='btn-sm btn-qr' onclick='startQR(\""+p.key+"\")'>?? 扫码登录</button>";
+}
+h+="<a class='card-link' href='"+p.url+"' target='_blank'>登录 "+p.name+" →</a>";
+h+="<div class='card-hint'>"+p.hint+"</div>";
+h+="<textarea id='ta_"+p.key+"' placeholder='粘贴 "+p.name+" Cookie'>"+((hasCk?data[p.key].cookie:"")||"")+"</textarea>";
+h+="<div class='card-btns'>";
+h+="<button class='btn-sm btn-save' onclick='saveOne(\""+p.key+"\")'>?? 保存</button>";
+h+="<button class='btn-sm btn-clear' onclick='clearOne(\""+p.key+"\")'>? 清除</button>";
+h+="</div></div>";
+});
+g.innerHTML=h;
+}
+
+function loadAll(){fetch("/api/cookies").then(function(r){return r.json()}).then(function(data){buildGrid(data)}).catch(function(e){toast("加载失败: "+e.message,true)})}
+
+function saveOne(key){
+var ta=document.getElementById("ta_"+key);
+if(!ta)return;
+var val=ta.value.trim();
+fetch("/api/cookie/"+key,{method:"POST",headers:{"Content-Type":"text/plain"},body:val})
+.then(function(r){return r.json()}).then(function(d){
+if(d.ok){toast(val?"? "+key+" 已保存":"? "+key+" 已清除");updateCard(key,!!val)}
+else{toast("保存失败: "+d.error,true)}
+}).catch(function(e){toast("保存失败: "+e.message,true)})
+}
+
+function clearOne(key){var ta=document.getElementById("ta_"+key);if(ta)ta.value="";saveOne(key)}
+
+function updateCard(key,hasCk){
+var card=document.getElementById("card_"+key);
+var st=document.getElementById("st_"+key);
+if(card){if(hasCk){card.classList.add("ok")}else{card.classList.remove("ok")}}
+if(st){if(hasCk){st.textContent="? 已捕获";st.className="card-st st-ok"}else{st.textContent="? 未捕获";st.className="card-st st-no"}}
+}
+
+function clearAll(){
+if(!confirm("确认清空所有 Cookie？"))return;
+PLATFORMS.forEach(function(p){
+var ta=document.getElementById("ta_"+p.key);
+if(ta)ta.value="";
+fetch("/api/cookie/"+p.key,{method:"POST",headers:{"Content-Type":"text/plain"},body:""});
+updateCard(p.key,false)
+});
+toast("已清空全部")
+}
+
+/* ===== QR Login ===== */
+var qrTimer=null;
+
+function startQR(platform){
+  var wrap=document.getElementById("qrWrap");
+  var img=document.getElementById("qrImg");
+  var status=document.getElementById("qrStatus");
+  var title=document.getElementById("qrTitle");
+  var _nm={bilibili:"B站",weibo:"微博",zhihu:"知乎",baidu:"百度",douyin:"抖音",toutiao:"今日头条",tieba:"百度贴吧"};
+  var nm=_nm[platform]||platform;
+
+  title.textContent=nm+"扫码登录";
+  status.textContent="正在生成二维码...";
+  status.className="status";
+  wrap.classList.add("show");
+  img.src="";
+  img.style.display="";
+
+  fetch("/api/qr/"+platform).then(function(r){return r.json()}).then(function(d){
+    if(d.suggest_popup){
+      showPopupLogin(platform, nm, d.login_url);
+      return;
+    }
+    if(d.error){status.textContent=d.error;status.className="status err";return}
+    if(d.qrcode_image){img.src=d.qrcode_image}
+    else if(d.qrcode_url){img.src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data="+encodeURIComponent(d.qrcode_url)}
+    var _hint={bilibili:"请打开 B站 App 扫描二维码",weibo:"请打开微博 App 扫描二维码",zhihu:"请打开知乎 App 扫描二维码",baidu:"请打开百度 App 扫描二维码",douyin:"请打开抖音 App 扫描二维码",toutiao:"请打开今日头条 App 扫描二维码",tieba:"请打开百度贴吧 App 扫描二维码"};
+    status.textContent=_hint[platform]||"请打开 App 扫描二维码";
+    status.className="status";
+    pollQR(platform,d.qrcode_key);
+  }).catch(function(e){status.textContent="生成失败: "+e.message;status.className="status err"})
+}
+
+function showPopupLogin(platform, nm, loginUrl){
+  var wrap=document.getElementById("qrWrap");
+  var img=document.getElementById("qrImg");
+  var status=document.getElementById("qrStatus");
+  var title=document.getElementById("qrTitle");
+  img.style.display="none";
+  title.textContent=nm+" 登录";
+  var bmCode="javascript:void(function(){var x=new XMLHttpRequest();x.open('POST','http://localhost:3000/api/cookie/"+platform+"',true);x.setRequestHeader('Content-Type','text/plain');x.send(document.cookie);alert('\u2705 "+nm+" Cookie 已捕获！')})()";
+  status.innerHTML="<div style='text-align:left;line-height:2;font-size:13px'>"
+    +"<p>该平台限制了服务端扫码，需手动获取 Cookie：</p>"
+    +"<ol style='margin-left:18px'>"
+    +"<li><a href='"+(loginUrl||"#")+"' target='_blank' style='color:#6c5ce7;font-weight:bold'>打开 "+nm+" 登录页面 →</a></li>"
+    +"<li>在网站上 <b>登录</b> 你的账号</li>"
+    +"<li>登录成功后，按 <b>F12</b> 打开开发者工具，切到 <b>Console</b></li>"
+    +"<li>粘贴下方代码并回车：</li>"
+    +"<textarea readonly style='width:100%;background:#0d1117;border:1px solid #444;border-radius:6px;color:#0f0;padding:8px;font-size:11px;font-family:monospace;margin:6px 0;min-height:50px;cursor:text' onclick='this.select()'>"
+    +"var x=new XMLHttpRequest();x.open('POST','http://localhost:3000/api/cookie/"+platform+"',true);x.setRequestHeader('Content-Type','text/plain');x.send(document.cookie);alert('\u2705 "+nm+" Cookie 已捕获！');"
+    +"</textarea>"
+    +"<p>显示 <b style='color:#27ae60'>\u2705 Cookie 已捕获</b> 后回到此页面点「重新加载」</p>"
+    +"</ol></div>";
+  status.className="status";
+  wrap.classList.add("show");
+}
+
+function pollQR(platform,key){
+  if(qrTimer)clearInterval(qrTimer);
+  var status=document.getElementById("qrStatus");
+  var attempts=0;
+  qrTimer=setInterval(function(){
+    attempts++;
+    if(attempts>60){clearInterval(qrTimer);status.textContent="二维码已过期，请重新扫码";status.className="status err";return}
+    fetch("/api/qr/"+platform+"/poll?key="+encodeURIComponent(key)).then(function(r){return r.json()}).then(function(d){
+      if(d.error){
+        clearInterval(qrTimer);
+        status.textContent="轮询错误: "+d.error;status.className="status err";
+      }else if(d.code===0&&d.cookie){
+        clearInterval(qrTimer);
+        status.textContent="登录成功！Cookie 已自动保存";
+        status.className="status ok";
+        var ta=document.getElementById("ta_"+platform);if(ta)ta.value=d.cookie;
+        updateCard(platform,true);
+        loadAll();
+      }else if(d.code===0&&!d.cookie){
+        status.textContent="登录成功，正在获取Cookie...";
+      }else if(d.code===86038||d.code===3||d.code===50114004){
+        clearInterval(qrTimer);
+        status.textContent="二维码已过期，请重新扫码";
+        status.className="status err";
+      }else if(d.code===86090||d.code===2||d.code===50114002){
+        status.textContent="已扫码，请在手机上确认登录";
+      }else if(d.code===86101||d.code===1||d.code===50114001){
+        status.textContent="请打开 App 扫描二维码";
+      }else if(d.code===-1){
+        clearInterval(qrTimer);
+        status.textContent="错误: "+(d.message||"未知错误");status.className="status err";
+      }else{
+        status.textContent="扫码中... (状态码: "+d.code+")";
+      }
+    }).catch(function(e){status.textContent="网络错误: "+e.message;status.className="status err"})
+  },3000)
+}
+
+function closeQR(){
+  document.getElementById("qrWrap").classList.remove("show");
+  document.getElementById("qrImg").style.display="";
+  if(qrTimer)clearInterval(qrTimer);
+}
+
+loadAll();
+</script>
+</body>
+</html>

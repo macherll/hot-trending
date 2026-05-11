@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>启动热榜</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0f0f0f;color:#fff}
+.wrap{text-align:center;max-width:520px;padding:24px}
+h1{margin:0 0 16px;font-size:28px}
+p{margin:8px 0;color:#ccc}
+.btn{display:inline-block;margin-top:16px;padding:12px 24px;border:none;border-radius:10px;background:#6c5ce7;color:#fff;font-size:16px;cursor:pointer}
+.btn:disabled{opacity:.7;cursor:wait}
+</style>
+</head>
+<body class="dark">
+<div class="wrap">
+<h1>🌐 热榜汇总启动器</h1>
+<p id="msg">正在检测服务...</p>
+<button id="act" class="btn" style="display:none" onclick="window.location.reload()">重新检测</button>
+</div>
+<script>
+(function(){
+var msg=document.getElementById("msg");
+var act=document.getElementById("act");
+var tried=0;
+function check(){
+fetch("http://localhost:3000/index.html",{mode:"no-cors",cache:"no-store"}).then(function(r){
+window.location.href="http://localhost:3000/index.html";
+}).catch(function(){
+tried++;
+if(tried<=90){
+msg.textContent="服务未启动，正在等待... ("+tried+"/90)";
+act.style.display="none";
+setTimeout(check,1000);
+}else{
+msg.innerHTML="未检测到服务。<br>请先双击 <b>start-silent.vbs</b> 启动服务，然后点击下方按钮。";
+act.style.display="inline-block";
+}
+});
+}
+check();
+})();
+</script>
+</body>
+</html>
